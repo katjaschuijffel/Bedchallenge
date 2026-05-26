@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Klaar voor Bed">
+<title>🌙 Klaar voor Bed!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;800&family=Nunito:wght@400;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #0f0c29; overscroll-behavior: none; }
+  body { font-family: 'Nunito', sans-serif; color: white; overflow-x: hidden; }
+
+  @keyframes twinkle   { from { opacity: 0.1; } to { opacity: 0.85; } }
+  @keyframes wiggle    { 0%,100%{transform:rotate(-10deg);}50%{transform:rotate(10deg);} }
+  @keyframes popIn     { from{transform:scale(0.4);opacity:0;}to{transform:scale(1);opacity:1;} }
+  @keyframes fadeIn    { from{opacity:0;}to{opacity:1;} }
+  @keyframes slideUp   { from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;} }
+  @keyframes confettiFall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1;} 100%{transform:translateY(110vh) rotate(720deg);opacity:0;} }
+  @keyframes glow      { 0%,100%{box-shadow:0 0 8px rgba(249,231,132,.3);}50%{box-shadow:0 0 22px rgba(249,231,132,.7);} }
+  @keyframes pulse     { 0%,100%{border-color:#06b6d4;}50%{border-color:#67e8f9;} }
+
+  #stars { position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden; }
+  .star  { position:absolute;border-radius:50%;background:white;animation:twinkle var(--dur) var(--delay) ease-in-out infinite alternate;opacity:0; }
+
+  .app { position:relative;z-index:1;max-width:440px;margin:0 auto;padding:16px 14px 48px;min-height:100vh; }
+
+  .screen { display:none; }
+  .screen.active { display:block;animation:slideUp 0.35s ease; }
+
+  /* Buttons */
+  .btn-back  { background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.15);color:white;border-radius:12px;padding:9px 16px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:15px; }
+  .btn-main  { display:block;width:100%;background:linear-gradient(135deg,#7c3aed,#06b6d4);border:none;border-radius:14px;color:white;font-family:'Baloo 2',cursive;font-size:17px;font-weight:800;padding:14px;cursor:pointer; }
+  .btn-start { display:block;width:100%;background:linear-gradient(135deg,#06b6d4,#7c3aed);border:none;border-radius:14px;color:white;font-family:'Baloo 2',cursive;font-size:17px;font-weight:800;padding:14px;cursor:pointer; }
+
+  /* Player select */
+  #screen-select { text-align:center;padding-top:24px; }
+  .title  { font-family:'Baloo 2',cursive;font-size:34px;font-weight:800;color:#f9e784;line-height:1.1;margin-bottom:6px; }
+  .subtitle { font-size:15px;opacity:.65;margin-bottom:36px; }
+  .player-cards { display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px; }
+  .player-card  { background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.15);border-radius:22px;padding:24px 12px;cursor:pointer;color:white;transition:transform .18s;text-align:center; }
+  .player-card:active { transform:scale(.95); }
+  .player-emoji { font-size:46px;display:block;margin-bottom:6px; }
+  .player-name  { font-family:'Baloo 2',cursive;font-size:22px;font-weight:800; }
+  .badge-mini   { font-size:12px;opacity:.65;margin-top:4px; }
+  .btn-badges   { width:100%;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.15);color:white;font-family:'Baloo 2',cursive;font-size:16px;font-weight:700;padding:13px;border-radius:14px;cursor:pointer; }
+
+  /* Topbar */
+  .topbar { display:flex;align-items:center;gap:10px;margin-bottom:18px; }
+  .player-label { font-family:'Baloo 2',cursive;font-size:20px;font-weight:800;flex:1; }
+
+  /* Main timer */
+  .timer-box { text-align:center;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14);border-radius:22px;padding:18px;margin-bottom:18px; }
+  .ring-wrap  { position:relative;display:inline-block; }
+  .ring-wrap svg { transform:rotate(-90deg);display:block; }
+  .ring-center { position:absolute;inset:0;display:flex;align-items:center;justify-content:center; }
+  .timer-num  { font-family:'Baloo 2',cursive;font-size:28px;font-weight:800; }
+  .timer-lbl  { font-size:13px;opacity:.55;margin-top:4px; }
+
+  /* Tasks */
+  .tasks-title { font-family:'Baloo 2',cursive;font-size:16px;font-weight:700;opacity:.75;margin-bottom:10px; }
+  .tasks-list  { display:flex;flex-direction:column;gap:10px;margin-bottom:20px; }
+  .task-card   { background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14);border-radius:18px;padding:16px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:border-color .2s; }
+  .task-card:active { transform:scale(.97); }
+  .task-card.done   { background:rgba(34,197,94,.15);border-color:#22c55e;cursor:default; }
+  .task-card[data-id="teeth"]:not(.done) { animation:pulse 2s infinite; }
+  .task-icon  { font-size:34px;flex-shrink:0; }
+  .task-name  { font-family:'Baloo 2',cursive;font-size:18px;font-weight:800; }
+  .task-hint  { font-size:12px;opacity:.6;margin-top:2px; }
+  .task-check { font-size:24px;flex-shrink:0;margin-left:auto; }
+
+  /* Won */
+  .won-banner { text-align:center;background:linear-gradient(135deg,rgba(34,197,94,.22),rgba(6,182,212,.18));border:2px solid #22c55e;border-radius:22px;padding:28px 20px;animation:popIn .5s cubic-bezier(.34,1.56,.64,1); }
+  .won-emoji  { font-size:52px;display:block;margin-bottom:10px; }
+  .won-title  { font-family:'Baloo 2',cursive;font-size:24px;font-weight:800;color:#86efac;margin-bottom:6px; }
+  .won-sub    { font-size:14px;opacity:.8;margin-bottom:18px; }
+  .new-badge  { display:inline-flex;align-items:center;gap:8px;background:rgba(249,231,132,.15);border:2px solid #f9e784;border-radius:999px;padding:8px 18px;color:#f9e784;font-weight:700;font-size:14px;margin:4px auto;animation:glow 2s infinite; }
+  .badge-wrap { margin-bottom:16px; }
+
+  /* Lost */
+  .lost-banner { text-align:center;background:rgba(239,68,68,.14);border:2px solid #ef4444;border-radius:22px;padding:24px 20px;animation:popIn .4s ease; }
+  .lost-title  { font-family:'Baloo 2',cursive;font-size:22px;color:#fca5a5;margin-bottom:8px; }
+
+  /* Badges screen */
+  .badges-tabs { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px; }
+  .badges-tab  { background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.13);border-radius:14px;padding:12px;cursor:pointer;font-family:'Baloo 2',cursive;font-size:15px;font-weight:700;color:white; }
+  .badges-tab.active { background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.5); }
+  .badges-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:10px; }
+  .badge-item  { background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 6px;text-align:center;opacity:.3;filter:grayscale(1);transition:transform .2s; }
+  .badge-item.earned { background:rgba(249,231,132,.1);border-color:#f9e784;opacity:1;filter:none;animation:glow 3s infinite; }
+  .badge-ico   { font-size:28px;display:block;margin-bottom:6px; }
+  .badge-lbl   { font-size:11px;font-weight:700;line-height:1.3;color:white; }
+  .badge-item.earned .badge-lbl { color:#f9e784; }
+
+  /* Shower screen */
+  #screen-shower { text-align:center;padding-top:32px; }
+  .shower-question { font-family:'Baloo 2',cursive;font-size:26px;font-weight:800;color:#f9e784;margin-bottom:10px;line-height:1.2; }
+  .shower-sub { font-size:14px;opacity:.65;margin-bottom:36px; }
+  .shower-btns { display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px; }
+  .shower-btn { border:2px solid rgba(255,255,255,.15);border-radius:22px;padding:28px 12px;cursor:pointer;color:white;font-family:'Baloo 2',cursive;font-size:20px;font-weight:800;transition:transform .18s; }
+  .shower-btn:active { transform:scale(.95); }
+  .shower-yes { background:linear-gradient(135deg,rgba(6,182,212,.25),rgba(124,58,237,.2));border-color:#06b6d4; }
+  .shower-no  { background:rgba(255,255,255,.07); }
+  .shower-icon { font-size:44px;display:block;margin-bottom:10px; }
+
+  /* Shower screen */
+  #screen-shower { text-align:center;padding-top:40px; }
+  .shower-question { font-family:'Baloo 2',cursive;font-size:26px;font-weight:800;color:#f9e784;margin-bottom:10px;line-height:1.2; }
+  .shower-sub { font-size:14px;opacity:.65;margin-bottom:36px; }
+  .shower-btns { display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px; }
+  .shower-btn { border:2px solid rgba(255,255,255,.15);border-radius:22px;padding:28px 12px;cursor:pointer;color:white;font-family:'Baloo 2',cursive;font-size:22px;font-weight:800;transition:transform .18s; }
+  .shower-btn:active { transform:scale(.95); }
+  .shower-yes { background:linear-gradient(135deg,rgba(6,182,212,.25),rgba(124,58,237,.2));border-color:#06b6d4; }
+  .shower-no  { background:rgba(255,255,255,.07); }
+  .shower-icon { font-size:46px;display:block;margin-bottom:10px; }
+
+  /* Teeth modal */
+  .modal-overlay { position:fixed;inset:0;background:rgba(10,10,30,.88);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s ease; }
+  .modal-box  { background:#1e1b4b;border:2px solid #06b6d4;border-radius:28px;padding:32px 24px;text-align:center;max-width:340px;width:100%;animation:popIn .35s cubic-bezier(.34,1.56,.64,1); }
+  .modal-icon { font-size:50px;display:inline-block;margin-bottom:10px; }
+  .modal-title { font-family:'Baloo 2',cursive;font-size:22px;font-weight:800;color:#67e8f9;margin-bottom:6px; }
+  .modal-sub  { font-size:13px;opacity:.7;margin-bottom:22px; }
+  .brush-lbl  { font-size:13px;opacity:.6;margin-bottom:20px; }
+  .btn-skip   { background:none;border:none;color:rgba(255,255,255,.4);font-size:13px;cursor:pointer;margin-top:10px; }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="app">
+
+  <!-- SELECT -->
+  <div id="screen-select" class="screen active">
+    <div class="title">🌙 Klaar voor Bed!</div>
+    <div class="subtitle">Wie gaat er eerst? Kies jouw naam!</div>
+    <div class="player-cards">
+      <div class="player-card" onclick="startGame(1)">
+        <span class="player-emoji">🦄</span>
+        <div class="player-name">Sacha</div>
+        <div class="badge-mini" id="count-1">0 badges</div>
+      </div>
+      <div class="player-card" onclick="startGame(2)">
+        <span class="player-emoji">🚀</span>
+        <div class="player-name">Berend</div>
+        <div class="badge-mini" id="count-2">0 badges</div>
+      </div>
+    </div>
+    <button class="btn-badges" onclick="showBadges()">🏆 Bekijk alle badges</button>
+  </div>
+
+  <!-- SHOWER -->
+  <div id="screen-shower" class="screen">
+    <div class="shower-question" id="shower-question">Moet je vanavond douchen?</div>
+    <div class="shower-sub">Dan zetten we de timer wat langer!</div>
+    <div class="shower-btns">
+      <div class="shower-btn shower-yes" onclick="beginGame(true)">
+        <span class="shower-icon">🚿</span>Ja!
+      </div>
+      <div class="shower-btn shower-no" onclick="beginGame(false)">
+        <span class="shower-icon">✌️</span>Nee
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="screen-game" class="screen">
+    <div class="topbar">
+      <button class="btn-back" onclick="goHome()">← Terug</button>
+      <div class="player-label" id="game-label"></div>
+    </div>
+    <div class="timer-box">
+      <div class="ring-wrap">
+        <svg id="timer-svg" width="116" height="116" viewBox="0 0 116 116">
+          <circle cx="58" cy="58" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+          <circle id="timer-ring" cx="58" cy="58" r="50" fill="none" stroke="#f9e784" stroke-width="8" stroke-linecap="round"
+            stroke-dasharray="314" stroke-dashoffset="0" style="transition:stroke-dashoffset .9s linear,stroke .5s"/>
+        </svg>
+        <div class="ring-center"><span class="timer-num" id="timer-num">10:00</span></div>
+      </div>
+      <div class="timer-lbl">Haal alles op tijd!</div>
+    </div>
+    <div id="tasks-area"></div>
+    <div id="won-area" style="display:none"></div>
+    <div id="lost-area" style="display:none">
+      <div class="lost-banner">
+        <div style="font-size:40px;margin-bottom:8px">⏰</div>
+        <div class="lost-title">Tijd is om!</div>
+        <div style="opacity:.75;font-size:14px;margin-bottom:18px">Volgende keer sneller! Jij kunt het!</div>
+        <button class="btn-main" onclick="goHome()">🏠 Terug naar start</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BADGES -->
+  <div id="screen-badges" class="screen">
+    <div class="topbar">
+      <button class="btn-back" onclick="goHome()">← Terug</button>
+      <div class="player-label">🏆 Badges</div>
+    </div>
+    <div class="badges-tabs">
+      <button class="badges-tab active" id="tab-1" onclick="switchTab(1)">🦄 Sacha</button>
+      <button class="badges-tab" id="tab-2" onclick="switchTab(2)">🚀 Berend</button>
+    </div>
+    <div class="badges-grid" id="badges-grid"></div>
+  </div>
+
+</div>
+
+<!-- TEETH MODAL -->
+<div class="modal-overlay" id="teeth-modal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-icon" id="brush-icon">🦷</div>
+    <div class="modal-title">Tanden poetsen!</div>
+    <div class="modal-sub">Poets minimaal 2 minuten. Druk op Start!</div>
+    <div class="ring-wrap" style="margin-bottom:10px">
+      <svg width="130" height="130" viewBox="0 0 130 130" style="transform:rotate(-90deg);display:block">
+        <circle cx="65" cy="65" r="55" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="10"/>
+        <circle id="brush-ring" cx="65" cy="65" r="55" fill="none" stroke="#06b6d4" stroke-width="10" stroke-linecap="round"
+          stroke-dasharray="346" stroke-dashoffset="346" style="transition:stroke-dashoffset .9s linear,stroke .5s"/>
+      </svg>
+      <div class="ring-center"><span class="timer-num" id="brush-num" style="color:#67e8f9">2:00</span></div>
+    </div>
+    <div class="brush-lbl" id="brush-lbl">Druk op Start om te beginnen</div>
+    <button class="btn-start" id="brush-btn" onclick="startBrushing()">▶ Start met poetsen!</button>
+    <button class="btn-skip" id="brush-back" onclick="closeTeeth()">← Terug</button>
+  </div>
+</div>
+
+<script>
+const TASKS = [
+  { id:'teeth',  name:'Tanden poetsen', hint:'2 minuten bij de spiegel!', icon:'🦷' },
+  { id:'pyjama', name:'Pyjama aan',     hint:'Trek je pyjama aan',        icon:'🌙' },
+  { id:'toilet', name:'Naar de wc',     hint:'Even naar het toilet',      icon:'🚽' },
+];
+const ALL_BADGES = [
+  { id:'first',        icon:'⭐', label:'Eerste keer!' },
+  { id:'streak2',      icon:'🔥', label:'2 keer op rij' },
+  { id:'streak3',      icon:'🌟', label:'3 keer op rij' },
+  { id:'streak5',      icon:'💥', label:'5 keer op rij' },
+  { id:'streak7',      icon:'👑', label:'7 keer op rij' },
+  { id:'streak10',     icon:'🏆', label:'10 keer op rij' },
+  { id:'teeth_first',  icon:'🦷', label:'Tanden eerst!' },
+  { id:'pyjama_first', icon:'👚', label:'Pyjama eerst!' },
+  { id:'toilet_first', icon:'🚽', label:'Toilet eerst!' },
+  { id:'allroutes',    icon:'🗺️', label:'Alle routes geprobeerd' },
+];
+const PLAYERS = { 1:{name:'Sacha',emoji:'🦄'}, 2:{name:'Berend',emoji:'🚀'} };
+
+function permutations(a){if(a.length<=1)return[a];return a.flatMap((v,i)=>permutations([...a.slice(0,i),...a.slice(i+1)]).map(p=>[v,...p]));}
+const ALL_ROUTES = permutations(['teeth','pyjama','toilet']).map(r=>r.join('-'));
+
+// State
+let data = loadData();
+function loadData(){
+  try{ const s=localStorage.getItem('klaarvb');if(s)return JSON.parse(s); }catch(e){}
+  return {1:{badges:[],streak:0,routes:[]},2:{badges:[],streak:0,routes:[]}};
+}
+function saveData(){ try{localStorage.setItem('klaarvb',JSON.stringify(data));}catch(e){} }
+
+let cur=null, secsLeft=600, totalSecs=600, tasksDone=[], taskOrder=[], gameOver=false, timerInt=null;
+let brushSecs=120, brushInt=null, brushRunning=false;
+
+// Stars
+(function(){
+  const c=document.getElementById('stars');
+  for(let i=0;i<70;i++){
+    const s=document.createElement('div'); s.className='star';
+    const sz=Math.random()*2.5+0.5;
+    s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--dur:${1.5+Math.random()*3}s;--delay:${Math.random()*4}s;`;
+    c.appendChild(s);
+  }
+})();
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');});
+  const el=document.getElementById('screen-'+id); el.classList.add('active');
+}
+
+function updateCounts(){
+  [1,2].forEach(p=>{
+    const n=data[p].badges.length;
+    document.getElementById('count-'+p).textContent=n+(n===1?' badge':' badges');
+  });
+}
+
+function startGame(player){
+  cur=player;
+  document.getElementById('shower-question').textContent=
+    PLAYERS[player].emoji+' '+PLAYERS[player].name+', moet je vanavond douchen?';
+  showScreen('shower');
+}
+
+function beginGame(withShower){
+  secsLeft = withShower ? 1200 : 600;
+  totalSecs = secsLeft;
+  tasksDone=[]; taskOrder=[]; gameOver=false;
+  clearInterval(timerInt); clearInterval(brushInt);
+  document.getElementById('game-label').textContent=
+    PLAYERS[cur].emoji+' '+PLAYERS[cur].name+(withShower?' 🚿':'');
+  document.getElementById('won-area').style.display='none';
+  document.getElementById('lost-area').style.display='none';
+  renderTasks(); updateTimerDisplay(); startTimer();
+  showScreen('game');
+}
+
+function renderTasks(){
+  const area=document.getElementById('tasks-area');
+  if(gameOver){ area.innerHTML=''; return; }
+  area.innerHTML='<div class="tasks-title">Doe dit (in elke volgorde):</div><div class="tasks-list">'+
+    TASKS.map(t=>{
+      const done=tasksDone.includes(t.id);
+      return `<div class="task-card${done?' done':''}" data-id="${t.id}" ${done?'':'onclick="tapTask(\''+t.id+'\')"'}>
+        <div class="task-icon">${t.icon}</div>
+        <div style="flex:1"><div class="task-name">${t.name}</div><div class="task-hint">${t.hint}</div></div>
+        <div class="task-check">${done?'✅':'⬜'}</div>
+      </div>`;
+    }).join('')+'</div>';
+}
+
+function tapTask(id){
+  if(tasksDone.includes(id)||gameOver)return;
+  if(id==='teeth'){openTeeth();return;}
+  completeTask(id);
+}
+
+function completeTask(id){
+  if(tasksDone.includes(id)||gameOver)return;
+  tasksDone.push(id); taskOrder.push(id);
+  if(tasksDone.length===TASKS.length){ finishGame(true); }
+  else { renderTasks(); }
+}
+
+function startTimer(){
+  timerInt=setInterval(()=>{
+    secsLeft--;
+    updateTimerDisplay();
+    if(secsLeft<=0){ clearInterval(timerInt); if(!gameOver)finishGame(false); }
+  },1000);
+}
+
+function updateTimerDisplay(){
+  const m=Math.floor(secsLeft/60),s=secsLeft%60;
+  document.getElementById('timer-num').textContent=m+':'+(s<10?'0':'')+s;
+  const pct=secsLeft/totalSecs, circ=314;
+  document.getElementById('timer-ring').style.strokeDashoffset=circ*(1-pct);
+  const col=secsLeft>300?'#f9e784':secsLeft>150?'#f97316':'#ef4444';
+  document.getElementById('timer-ring').style.stroke=col;
+  document.getElementById('timer-num').style.color=col;
+}
+
+function finishGame(success){
+  gameOver=true; clearInterval(timerInt);
+  document.getElementById('tasks-area').innerHTML='';
+  if(success){
+    const fresh=awardBadges();
+    showWon(fresh);
+    launchConfetti();
+  } else {
+    data[cur].streak=0; saveData();
+    document.getElementById('lost-area').style.display='block';
+  }
+}
+
+function awardBadges(){
+  const p=data[cur];
+  p.streak=(p.streak||0)+1;
+  const rk=taskOrder.join('-');
+  if(!p.routes.includes(rk))p.routes.push(rk);
+  const earned=p.badges, fresh=[];
+  function tryEarn(id){if(!earned.includes(id)){earned.push(id);fresh.push(id);}}
+  if(p.streak>=1)tryEarn('first');
+  if(p.streak>=2)tryEarn('streak2');
+  if(p.streak>=3)tryEarn('streak3');
+  if(p.streak>=5)tryEarn('streak5');
+  if(p.streak>=7)tryEarn('streak7');
+  if(p.streak>=10)tryEarn('streak10');
+  if(taskOrder[0]==='teeth')tryEarn('teeth_first');
+  if(taskOrder[0]==='pyjama')tryEarn('pyjama_first');
+  if(taskOrder[0]==='toilet')tryEarn('toilet_first');
+  if(ALL_ROUTES.every(r=>p.routes.includes(r)))tryEarn('allroutes');
+  p.badges=earned; saveData(); updateCounts();
+  return fresh;
+}
+
+function showWon(fresh){
+  const p=data[cur], tu=totalSecs-secsLeft, um=Math.floor(tu/60), us=tu%60;
+  const badgeHtml=fresh.length>0
+    ? fresh.map(bid=>{ const b=ALL_BADGES.find(x=>x.id===bid); return b?`<div class="new-badge">${b.icon} Nieuwe badge: <strong>${b.label}</strong></div>`:''; }).join('')
+    : `<div style="opacity:.65;font-size:13px;margin-bottom:10px">🌙 Streak: ${p.streak} ${p.streak>1?'nachten op rij!':'nacht!'}</div>`;
+  document.getElementById('won-area').innerHTML=`
+    <div class="won-banner">
+      <span class="won-emoji">🌟</span>
+      <div class="won-title">Super gedaan, ${PLAYERS[cur].name}! 🎉</div>
+      <div class="won-sub">Klaar in ${um} min ${us} sec! Fijn slapen! 😴</div>
+      <div class="badge-wrap">${badgeHtml}</div>
+      <button class="btn-main" onclick="goHome()">🏠 Terug naar start</button>
+    </div>`;
+  document.getElementById('won-area').style.display='block';
+}
+
+// Teeth
+function openTeeth(){
+  brushSecs=120; brushRunning=false; clearInterval(brushInt);
+  document.getElementById('brush-num').textContent='2:00';
+  document.getElementById('brush-num').style.color='#67e8f9';
+  document.getElementById('brush-ring').style.strokeDashoffset='346';
+  document.getElementById('brush-ring').style.stroke='#06b6d4';
+  document.getElementById('brush-lbl').textContent='Druk op Start om te beginnen';
+  document.getElementById('brush-btn').textContent='▶ Start met poetsen!';
+  document.getElementById('brush-btn').disabled=false;
+  document.getElementById('brush-btn').onclick=startBrushing;
+  document.getElementById('brush-back').style.display='inline';
+  document.getElementById('brush-icon').style.animation='';
+  document.getElementById('teeth-modal').style.display='flex';
+}
+
+function startBrushing(){
+  if(brushRunning)return;
+  brushRunning=true;
+  document.getElementById('brush-btn').disabled=true;
+  document.getElementById('brush-btn').textContent='🦷 Aan het poetsen…';
+  document.getElementById('brush-lbl').textContent='Poets alle hoekjes goed!';
+  document.getElementById('brush-back').style.display='none';
+  document.getElementById('brush-icon').style.animation='wiggle 1s ease-in-out infinite';
+  brushInt=setInterval(()=>{
+    brushSecs--;
+    const m=Math.floor(brushSecs/60),s=brushSecs%60;
+    document.getElementById('brush-num').textContent=m+':'+(s<10?'0':'')+s;
+    const pct=(120-brushSecs)/120;
+    document.getElementById('brush-ring').style.strokeDashoffset=346*(1-pct);
+    if(brushSecs<=0){
+      clearInterval(brushInt);
+      brushDone();
+    }
+  },1000);
+}
+
+function brushDone(){
+  document.getElementById('brush-num').textContent='✓';
+  document.getElementById('brush-num').style.color='#86efac';
+  document.getElementById('brush-ring').style.stroke='#22c55e';
+  document.getElementById('brush-lbl').textContent='Supermooi gepoetst! 🌟';
+  document.getElementById('brush-btn').textContent='✅ Klaar!';
+  document.getElementById('brush-btn').disabled=false;
+  document.getElementById('brush-btn').onclick=finishTeeth;
+  document.getElementById('brush-icon').style.animation='';
+}
+
+function finishTeeth(){
+  document.getElementById('teeth-modal').style.display='none';
+  completeTask('teeth');
+}
+
+function closeTeeth(){
+  if(brushRunning)return;
+  clearInterval(brushInt);
+  document.getElementById('teeth-modal').style.display='none';
+}
+
+// Badges
+let badgesTab=1;
+function showBadges(){ showScreen('badges'); switchTab(1); }
+function switchTab(p){
+  badgesTab=p;
+  [1,2].forEach(id=>document.getElementById('tab-'+id).classList.toggle('active',id===p));
+  renderBadges();
+}
+function renderBadges(){
+  const earned=data[badgesTab].badges;
+  document.getElementById('badges-grid').innerHTML=ALL_BADGES.map(b=>`
+    <div class="badge-item${earned.includes(b.id)?' earned':''}">
+      <span class="badge-ico">${b.icon}</span>
+      <div class="badge-lbl">${b.label}</div>
+    </div>`).join('');
+}
+
+function goHome(){ clearInterval(timerInt); clearInterval(brushInt); gameOver=true; updateCounts(); showScreen('select'); }
+
+// Confetti
+function launchConfetti(){
+  const colors=['#f9e784','#ec4899','#06b6d4','#22c55e','#f97316','#a855f7','#fff'];
+  for(let i=0;i<55;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      const sz=7+Math.random()*9, dur=1.6+Math.random()*1.8;
+      el.style.cssText=`position:fixed;pointer-events:none;z-index:999;left:${Math.random()*100}vw;top:-20px;width:${sz}px;height:${sz}px;background:${colors[Math.floor(Math.random()*7)]};border-radius:${Math.random()>.5?'50%':'2px'};animation:confettiFall ${dur}s ease-in forwards;`;
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),4000);
+    },i*45);
+  }
+}
+
+updateCounts();
+</script>
+</body>
+</html>
